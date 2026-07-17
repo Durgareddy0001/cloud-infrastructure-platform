@@ -19,14 +19,25 @@ type InfrastructureRequest = {
   status: RequestStatus;
 };
 
-type RequestForm = Omit<InfrastructureRequest, "request_id" | "status">;
+type RequestForm = {
+  application_name: string;
+  environment: string;
+  region: string;
+  namespace: string;
+  cpu: string;
+  memory: string;
+  node_pool: string;
+  bucket_required: boolean;
+  bigquery_required: boolean;
+  service_account_required: boolean;
+};
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const statuses: RequestStatus[] = ["PENDING", "IN_PROGRESS", "COMPLETED", "FAILED", "CANCELLED"];
 const initialForm: RequestForm = {
   application_name: "", environment: "dev", region: "asia-south1", namespace: "",
-  cpu: "1", memory: "2Gi", node_pool: "default-pool", storage_bucket: "",
-  bigquery_dataset: "", service_account: "",
+  cpu: "1", memory: "2Gi", node_pool: "default-pool",
+  bucket_required: false, bigquery_required: false, service_account_required: false,
 };
 
 function estimateTokenUsage(request: InfrastructureRequest) {
@@ -88,7 +99,7 @@ export default function Home() {
     return () => window.clearTimeout(requestTimer);
   }, []);
 
-  function updateForm(field: keyof RequestForm, value: string) {
+  function updateForm(field: keyof RequestForm, value: string | boolean) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
@@ -154,9 +165,9 @@ export default function Home() {
             <label>CPU<input required value={form.cpu} onChange={(event) => updateForm("cpu", event.target.value)} /></label>
             <label>Memory<input required value={form.memory} onChange={(event) => updateForm("memory", event.target.value)} /></label>
             <label>Node pool<input required value={form.node_pool} onChange={(event) => updateForm("node_pool", event.target.value)} /></label>
-            <label>Storage bucket <em>(optional)</em><input value={form.storage_bucket ?? ""} onChange={(event) => updateForm("storage_bucket", event.target.value)} /></label>
-            <label>BigQuery dataset <em>(optional)</em><input value={form.bigquery_dataset ?? ""} onChange={(event) => updateForm("bigquery_dataset", event.target.value)} /></label>
-            <label>Service account <em>(optional)</em><input value={form.service_account ?? ""} onChange={(event) => updateForm("service_account", event.target.value)} /></label>
+            <label><input type="checkbox" checked={form.bucket_required} onChange={(event) => updateForm("bucket_required", event.target.checked)} /> Create a storage bucket</label>
+            <label><input type="checkbox" checked={form.bigquery_required} onChange={(event) => updateForm("bigquery_required", event.target.checked)} /> Create a BigQuery dataset</label>
+            <label><input type="checkbox" checked={form.service_account_required} onChange={(event) => updateForm("service_account_required", event.target.checked)} /> Create a service account</label>
             <button className="primary" disabled={submitting}>{submitting ? "Creating..." : "Create request"}</button>
           </form>
         </section>

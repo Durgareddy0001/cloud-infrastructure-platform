@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import Mock
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -14,13 +15,8 @@ os.environ.setdefault("DATABASE_URL", "sqlite://")
 from app.core.database import Base
 from app.models.infrastructure_request import InfrastructureRequest as InfrastructureRequestModel
 from app.schemas.request import InfrastructureRequest, RequestStatus
-from app.services.request_service import (
-    create_infrastructure_request,
-    delete_infrastructure_request,
-    get_all_infrastructure_requests,
-    get_infrastructure_request,
-    update_infrastructure_request_status,
-)
+from app.services.request_service import InfrastructureRequestService
+from app.services.terraform_result import TerraformResult
 
 
 class InfrastructureRequestServiceTests(unittest.TestCase):
@@ -37,34 +33,45 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
             memory="4Gi",
             node_pool="default-pool",
         )
+        self.service = InfrastructureRequestService(self.session)
+        self.service.terraform_service.provision = Mock(
+            return_value=TerraformResult(
+                success=True,
+                stage="apply",
+                stdout="Terraform apply complete.",
+                stderr="",
+                returncode=0,
+                outputs={"cluster_name": "payments-dev-gke"},
+            )
+        )
 
     def tearDown(self):
         self.session.close()
 
     def test_create_and_get_request(self):
-        created = create_infrastructure_request(self.request, self.session)
+        created = self.service.create_request(self.request)
 
-        fetched = get_infrastructure_request(created.request_id, self.session)
+        fetched = self.service.get_request(created.request_id)
 
         self.assertEqual(fetched.application_name, "payments")
-        self.assertEqual(fetched.status, RequestStatus.PENDING.value)
+        self.assertEqual(fetched.status, RequestStatus.COMPLETED.value)
 
     def test_list_and_update_status(self):
-        created = create_infrastructure_request(self.request, self.session)
+        created = self.service.create_request(self.request)
 
-        updated = update_infrastructure_request_status(
+        updated = self.service.update_status(
             created.request_id,
             RequestStatus.IN_PROGRESS,
-            self.session,
         )
 
         self.assertEqual(updated.status, RequestStatus.IN_PROGRESS.value)
-        self.assertEqual(len(get_all_infrastructure_requests(self.session)), 1)
+        self.assertEqual(len(self.service.get_all_requests()), 1)
 
     def test_delete_request(self):
-        created = create_infrastructure_request(self.request, self.session)
+        created = self.service.create_request(self.request)
+        self.service.update_status(created.request_id, RequestStatus.FAILED)
 
-        delete_infrastructure_request(created.request_id, self.session)
+        self.service.delete_request(created.request_id)
 
         self.assertEqual(
             self.session.query(InfrastructureRequestModel).count(),
@@ -73,7 +80,7 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
 
     def test_unknown_request_returns_not_found(self):
         with self.assertRaisesRegex(Exception, "Infrastructure request not found"):
-            get_infrastructure_request("missing", self.session)
+            self.service.get_request("missing")
 
 
 if __name__ == "__main__":

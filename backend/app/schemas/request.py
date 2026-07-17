@@ -1,5 +1,4 @@
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -14,25 +13,48 @@ class RequestStatus(str, Enum):
 
 class InfrastructureRequest(BaseModel):
 
-    application_name: str = Field(min_length=1, max_length=100)
+    application_name: str = Field(
+        min_length=1,
+        max_length=35,
+        pattern=r"^[a-z][a-z0-9-]*$",
+    )
 
-    environment: str = Field(min_length=1, max_length=20)
+    environment: str = Field(
+        min_length=1,
+        max_length=20,
+        pattern=r"^(dev|test|staging|prod)$",
+    )
 
-    region: str = Field(min_length=1, max_length=50)
+    region: str = Field(
+        min_length=1,
+        max_length=50,
+    )
 
-    namespace: str = Field(min_length=1, max_length=100)
+    namespace: str = Field(
+        min_length=1,
+        max_length=100,
+    )
 
-    cpu: str = Field(min_length=1, max_length=20)
+    cpu: str = Field(
+        min_length=1,
+        max_length=20,
+    )
 
-    memory: str = Field(min_length=1, max_length=20)
+    memory: str = Field(
+        min_length=1,
+        max_length=20,
+    )
 
-    node_pool: str = Field(min_length=1, max_length=100)
+    node_pool: str = Field(
+        min_length=1,
+        max_length=100,
+    )
 
-    storage_bucket: Optional[str] = None
+    bucket_required: bool = False
 
-    bigquery_dataset: Optional[str] = None
+    bigquery_required: bool = False
 
-    service_account: Optional[str] = None
+    service_account_required: bool = False
 
 
 class InfrastructureRequestStatusUpdate(BaseModel):

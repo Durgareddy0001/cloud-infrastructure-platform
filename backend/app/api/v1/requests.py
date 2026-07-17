@@ -2,15 +2,15 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.schemas.request import InfrastructureRequest, InfrastructureRequestStatusUpdate
-from app.schemas.response import InfrastructureRequestResponse, InfrastructureResponse
-from app.services.request_service import (
-    create_infrastructure_request,
-    delete_infrastructure_request,
-    get_all_infrastructure_requests,
-    get_infrastructure_request,
-    update_infrastructure_request_status,
+from app.schemas.request import (
+    InfrastructureRequest,
+    InfrastructureRequestStatusUpdate,
 )
+from app.schemas.response import (
+    InfrastructureRequestResponse,
+    InfrastructureResponse,
+)
+from app.services.request_service import InfrastructureRequestService
 
 router = APIRouter()
 
@@ -23,7 +23,8 @@ def create_request(
     request: InfrastructureRequest,
     db: Session = Depends(get_db),
 ):
-    return create_infrastructure_request(request, db)
+    service = InfrastructureRequestService(db)
+    return service.create_request(request)
 
 
 @router.get(
@@ -33,15 +34,20 @@ def create_request(
 def get_requests(
     db: Session = Depends(get_db),
 ):
-    return get_all_infrastructure_requests(db)
+    service = InfrastructureRequestService(db)
+    return service.get_all_requests()
 
 
 @router.get(
     "/requests/{request_id}",
     response_model=InfrastructureRequestResponse,
 )
-def get_request(request_id: str, db: Session = Depends(get_db)):
-    return get_infrastructure_request(request_id, db)
+def get_request(
+    request_id: str,
+    db: Session = Depends(get_db),
+):
+    service = InfrastructureRequestService(db)
+    return service.get_request(request_id)
 
 
 @router.patch(
@@ -53,13 +59,24 @@ def update_request_status(
     request: InfrastructureRequestStatusUpdate,
     db: Session = Depends(get_db),
 ):
-    return update_infrastructure_request_status(request_id, request.status, db)
+    service = InfrastructureRequestService(db)
+    return service.update_status(
+        request_id=request_id,
+        request_status=request.status,
+    )
 
 
 @router.delete(
     "/requests/{request_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_request(request_id: str, db: Session = Depends(get_db)) -> Response:
-    delete_infrastructure_request(request_id, db)
+def delete_request(
+    request_id: str,
+    db: Session = Depends(get_db),
+) -> Response:
+
+    service = InfrastructureRequestService(db)
+
+    service.delete_request(request_id)
+
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -4,10 +4,10 @@ locals {
 
 resource "google_container_node_pool" "primary_nodes" {
 
-  name       = local.node_pool_name
-  cluster    = var.cluster_name
-  location   = var.location
-  project    = var.project_id
+  name     = local.node_pool_name
+  cluster  = var.cluster_name
+  location = var.location
+  project  = var.project_id
 
   node_count = 1
 

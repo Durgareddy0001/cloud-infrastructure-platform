@@ -1,6 +1,6 @@
 project_id = "jira-terraform-gcp-kdr"
 
-application_name = "marketing"
+application_name = "marketing1"
 
 environment = "dev"
 
@@ -12,4 +12,4 @@ bucket_required = true
 
 bigquery_required = true
 
-service_account_required = false
+service_account_required = true

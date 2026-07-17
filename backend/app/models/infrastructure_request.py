@@ -2,6 +2,7 @@ from sqlalchemy import Column
 from sqlalchemy import DateTime
 from sqlalchemy import Integer
 from sqlalchemy import String
+from sqlalchemy import Text
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -27,15 +28,27 @@ class InfrastructureRequest(Base):
     memory = Column(String(20), nullable=False)
     node_pool = Column(String(100), nullable=False)
 
+    # Requested Infrastructure
     storage_bucket = Column(String(100), nullable=True)
     bigquery_dataset = Column(String(100), nullable=True)
     service_account = Column(String(150), nullable=True)
+
+    # Kubernetes Resources
+    gke_cluster = Column(String(150), nullable=True)
+    kubernetes_namespace = Column(String(150), nullable=True)
+
+    # Terraform Execution Output
+    terraform_output = Column(Text, nullable=True)
 
     # Request Status
     status = Column(String(30), nullable=False, default="PENDING")
 
     # Audit Fields
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
     updated_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),

@@ -10,71 +10,141 @@ from app.schemas.request import (
     InfrastructureRequest,
     RequestStatus,
 )
-from app.schemas.response import InfrastructureResponse, InfrastructureRequestResponse
+from app.schemas.response import (
+    InfrastructureRequestResponse,
+    InfrastructureResponse,
+)
+from app.services.terraform_service import TerraformService
 
 
-def create_infrastructure_request(
-    request: InfrastructureRequest,
-    db: Session,
-) -> InfrastructureResponse:
+class InfrastructureRequestService:
 
-    repository = InfrastructureRequestRepository(db)
+    def __init__(self, db: Session):
+        self.repository = InfrastructureRequestRepository(db)
+        self.terraform_service = TerraformService()
 
-    request_id = str(uuid4())
+    # ---------------------------------------------------------
+    # Create Request
+    # ---------------------------------------------------------
+    def create_request(
+        self,
+        request: InfrastructureRequest,
+    ) -> InfrastructureResponse:
 
-    saved_request = repository.create_request(
-        request=request,
-        request_id=request_id,
-    )
+        request_id = str(uuid4())
 
-    return InfrastructureResponse(
-        request_id=saved_request.request_id,
-        application_name=saved_request.application_name,
-        status=saved_request.status,
-        message="Infrastructure request created successfully.",
-    )
-
-
-def get_all_infrastructure_requests(db: Session):
-    repository = InfrastructureRequestRepository(db)
-    return repository.get_all_requests()
-
-
-def get_infrastructure_request(
-    request_id: str,
-    db: Session,
-) -> InfrastructureRequestResponse:
-    repository = InfrastructureRequestRepository(db)
-    saved_request = repository.get_request_by_id(request_id)
-    if saved_request is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Infrastructure request not found.",
+        saved_request = self.repository.create_request(
+            request=request,
+            request_id=request_id,
         )
-    return saved_request
 
-
-def update_infrastructure_request_status(
-    request_id: str,
-    request_status: RequestStatus,
-    db: Session,
-) -> InfrastructureRequestResponse:
-    repository = InfrastructureRequestRepository(db)
-    saved_request = repository.get_request_by_id(request_id)
-    if saved_request is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Infrastructure request not found.",
+        terraform_result = self.terraform_service.provision(
+            request
         )
-    return repository.update_status(saved_request, request_status)
 
+        if terraform_result.success:
 
-def delete_infrastructure_request(request_id: str, db: Session) -> None:
-    repository = InfrastructureRequestRepository(db)
-    saved_request = repository.get_request_by_id(request_id)
-    if saved_request is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Infrastructure request not found.",
+            self.repository.update_provisioning_result(
+                request=saved_request,
+                outputs=terraform_result.outputs or {},
+                terraform_output=terraform_result.stdout,
+                status=RequestStatus.COMPLETED,
+            )
+
+        else:
+
+            self.repository.update_status(
+                saved_request,
+                RequestStatus.FAILED,
+            )
+
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Terraform {terraform_result.stage} failed.",
+            )
+
+        return InfrastructureResponse(
+            request_id=saved_request.request_id,
+            application_name=saved_request.application_name,
+            status=RequestStatus.COMPLETED.value,
+            message="Infrastructure provisioned successfully.",
         )
-    repository.delete_request(saved_request)
+
+    # ---------------------------------------------------------
+    # Get All Requests
+    # ---------------------------------------------------------
+    def get_all_requests(self):
+        return self.repository.get_all_requests()
+
+    # ---------------------------------------------------------
+    # Get Request
+    # ---------------------------------------------------------
+    def get_request(
+        self,
+        request_id: str,
+    ) -> InfrastructureRequestResponse:
+
+        request = self.repository.get_request_by_id(
+            request_id
+        )
+
+        if request is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Infrastructure request not found.",
+            )
+
+        return request
+
+    # ---------------------------------------------------------
+    # Update Status
+    # ---------------------------------------------------------
+    def update_status(
+        self,
+        request_id: str,
+        request_status: RequestStatus,
+    ) -> InfrastructureRequestResponse:
+
+        request = self.repository.get_request_by_id(
+            request_id
+        )
+
+        if request is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Infrastructure request not found.",
+            )
+
+        return self.repository.update_status(
+            request,
+            request_status,
+        )
+
+    # ---------------------------------------------------------
+    # Delete Request
+    # ---------------------------------------------------------
+    def delete_request(
+        self,
+        request_id: str,
+    ) -> None:
+
+        request = self.repository.get_request_by_id(
+            request_id
+        )
+
+        if request is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Infrastructure request not found.",
+            )
+
+        if request.status == RequestStatus.COMPLETED.value:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Provisioned infrastructure cannot be deleted until a "
+                    "Terraform destroy workflow is implemented."
+                ),
+            )
+
+        self.repository.delete_request(request)

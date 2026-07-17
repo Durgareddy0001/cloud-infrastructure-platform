@@ -4,10 +4,20 @@ variable "project_id" {
 
 variable "application_name" {
   type = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,34}$", var.application_name))
+    error_message = "application_name must be 1-35 lowercase letters, numbers, or hyphens and begin with a letter."
+  }
 }
 
 variable "environment" {
   type = string
+
+  validation {
+    condition     = contains(["dev", "test", "staging", "prod"], var.environment)
+    error_message = "environment must be dev, test, staging, or prod."
+  }
 }
 
 variable "location" {
