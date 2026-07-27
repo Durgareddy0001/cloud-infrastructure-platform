@@ -82,6 +82,18 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "Infrastructure request not found"):
             self.service.get_request("missing")
 
+    def test_request_requires_at_least_one_resource(self):
+        with self.assertRaisesRegex(Exception, "Select at least one resource"):
+            InfrastructureRequest(
+                application_name="payments",
+                environment="dev",
+                region="asia-south1",
+                namespace=None,
+                cpu="2",
+                memory="4Gi",
+                node_pool="existing-cluster",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

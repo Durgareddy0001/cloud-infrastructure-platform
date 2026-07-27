@@ -16,10 +16,7 @@ class TerraformOutputParserTests(unittest.TestCase):
             stderr="",
         )
 
-        self.assertEqual(
-            TerraformOutputParser().parse(),
-            {"bucket_name": "example-bucket"},
-        )
+        self.assertEqual(TerraformOutputParser().parse(), {"bucket_name": "example-bucket"})
 
 
 if __name__ == "__main__":

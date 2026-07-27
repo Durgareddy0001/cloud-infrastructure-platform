@@ -1,5 +1,5 @@
 locals {
-  cluster_name = "${var.application_name}-${var.environment}-gke"
+  cluster_name = "${var.application_name}-${var.environment}-${var.resource_suffix}-gke"
 }
 
 resource "google_container_cluster" "gke_cluster" {

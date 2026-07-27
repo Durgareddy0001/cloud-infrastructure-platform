@@ -6,6 +6,6 @@ variable "application_name" {
   type = string
 }
 
-variable "environment" {
+variable "service_account_id" {
   type = string
 }

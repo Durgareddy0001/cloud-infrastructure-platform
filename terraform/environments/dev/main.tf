@@ -1,40 +1,40 @@
-module "bucket" {
+data "google_container_cluster" "existing" {
+  name     = var.existing_gke_cluster_name
+  location = var.location
+  project  = var.project_id
+}
 
+module "bucket" {
   count = var.bucket_required ? 1 : 0
 
   source = "../../modules/bucket"
 
-  project_id       = var.project_id
-  application_name = var.application_name
-  environment      = var.environment
-  location         = var.location
+  project_id  = var.project_id
+  bucket_name = var.bucket_name
+  location    = var.location
 }
 
 module "bigquery" {
-
   count = var.bigquery_required ? 1 : 0
 
   source = "../../modules/bigquery"
 
-  project_id       = var.project_id
-  application_name = var.application_name
-  environment      = var.environment
-  location         = var.location
+  project_id = var.project_id
+  dataset_id = var.dataset_id
+  location   = var.location
 }
 
 module "service_account" {
-
   count = var.service_account_required ? 1 : 0
 
   source = "../../modules/service_account"
 
-  project_id       = var.project_id
-  application_name = var.application_name
-  environment      = var.environment
+  project_id         = var.project_id
+  application_name   = var.application_name
+  service_account_id = var.service_account_id
 }
 
 module "iam" {
-
   count = var.service_account_required ? 1 : 0
 
   source = "../../modules/iam"
@@ -44,36 +44,12 @@ module "iam" {
   role                  = var.role
 }
 
-module "gke" {
-  source = "../../modules/gke"
-
-  project_id       = var.project_id
-  application_name = var.application_name
-  environment      = var.environment
-  location         = var.location
-}
-
-module "node_pool" {
-
-  source = "../../modules/node_pool"
-
-  project_id       = var.project_id
-  location         = var.location
-  application_name = var.application_name
-  environment      = var.environment
-
-  cluster_name = module.gke.cluster_name
-}
-
 module "namespace" {
+  count = var.namespace_required ? 1 : 0
 
   source = "../../modules/namespace"
 
   application_name = var.application_name
+  namespace        = var.namespace
   environment      = var.environment
-
-  depends_on = [
-    module.gke,
-    module.node_pool
-  ]
 }

@@ -1,5 +1,5 @@
 locals {
-  node_pool_name = "${var.application_name}-${var.environment}-nodepool"
+  node_pool_name = "${var.application_name}-${var.environment}-${var.resource_suffix}-nodepool"
 }
 
 resource "google_container_node_pool" "primary_nodes" {

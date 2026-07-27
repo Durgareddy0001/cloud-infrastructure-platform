@@ -2,11 +2,7 @@ variable "project_id" {
   type = string
 }
 
-variable "application_name" {
-  type = string
-}
-
-variable "environment" {
+variable "dataset_id" {
   type = string
 }
 

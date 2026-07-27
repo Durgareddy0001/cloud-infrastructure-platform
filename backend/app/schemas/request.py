@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class RequestStatus(str, Enum):
@@ -30,9 +30,10 @@ class InfrastructureRequest(BaseModel):
         max_length=50,
     )
 
-    namespace: str = Field(
-        min_length=1,
+    namespace: str | None = Field(
+        default=None,
         max_length=100,
+        description="Create a Kubernetes namespace when provided.",
     )
 
     cpu: str = Field(
@@ -50,11 +51,55 @@ class InfrastructureRequest(BaseModel):
         max_length=100,
     )
 
-    bucket_required: bool = False
+    bucket_required: bool = Field(
+        default=False,
+        description="Create a Cloud Storage bucket for this request.",
+    )
 
-    bigquery_required: bool = False
+    bucket_name: str | None = Field(default=None, max_length=63)
 
-    service_account_required: bool = False
+    bigquery_required: bool = Field(
+        default=False,
+        description="Create a BigQuery dataset for this request.",
+    )
+
+    dataset_id: str | None = Field(default=None, max_length=1024)
+
+    service_account_required: bool = Field(
+        default=False,
+        description="Create a service account and IAM binding for this request.",
+    )
+
+    service_account_id: str | None = Field(default=None, max_length=30)
+
+    @model_validator(mode="after")
+    def require_at_least_one_resource(self):
+        for field in ("namespace", "bucket_name", "dataset_id", "service_account_id"):
+            value = getattr(self, field)
+            if value is not None:
+                setattr(self, field, value.strip() or None)
+
+        if not any([
+            self.namespace,
+            self.bucket_required,
+            self.bigquery_required,
+            self.service_account_required,
+        ]):
+            raise ValueError(
+                "Select at least one resource: provide a namespace or enable "
+                "a storage bucket, BigQuery dataset, or service account."
+            )
+
+        required_names = {
+            "bucket_required": ("bucket_name", "Provide a storage bucket name when bucket creation is True."),
+            "bigquery_required": ("dataset_id", "Provide a BigQuery dataset ID when dataset creation is True."),
+            "service_account_required": ("service_account_id", "Provide a service account ID when service account creation is True."),
+        }
+        for required_field, (name_field, message) in required_names.items():
+            if getattr(self, required_field) and not getattr(self, name_field):
+                raise ValueError(message)
+
+        return self
 
 
 class InfrastructureRequestStatusUpdate(BaseModel):

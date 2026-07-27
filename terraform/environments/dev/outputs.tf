@@ -11,9 +11,9 @@ output "service_account_email" {
 }
 
 output "cluster_name" {
-  value = module.gke.cluster_name
+  value = data.google_container_cluster.existing.name
 }
 
 output "namespace" {
-  value = module.namespace.namespace
+  value = var.namespace_required ? module.namespace[0].namespace : null
 }

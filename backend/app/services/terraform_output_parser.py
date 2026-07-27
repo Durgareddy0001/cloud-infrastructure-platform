@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -15,13 +16,18 @@ class TerraformOutputParser:
             / "dev"
         )
 
-    def parse(self) -> dict:
+    def parse(self, terraform_data_dir: Path | None = None) -> dict:
+
+        environment = os.environ.copy()
+        if terraform_data_dir is not None:
+            environment["TF_DATA_DIR"] = str(terraform_data_dir)
 
         result = subprocess.run(
             ["terraform", "output", "-json"],
             cwd=self.terraform_dir,
             capture_output=True,
-            text=True
+            text=True,
+            env=environment,
         )
 
         if result.returncode != 0:

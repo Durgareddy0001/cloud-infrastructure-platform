@@ -8,6 +8,10 @@ variable "application_name" {
   type        = string
 }
 
+variable "resource_suffix" {
+  type = string
+}
+
 variable "environment" {
   description = "Environment"
   type        = string

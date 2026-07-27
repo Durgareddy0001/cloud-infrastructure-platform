@@ -28,14 +28,14 @@ class InfrastructureRequestRepository:
             request_id=request_id,
             application_name=request.application_name,
             environment=request.environment,
-            namespace=request.namespace,
+            namespace=request.namespace or "",
             region=request.region,
             cpu=request.cpu,
             memory=request.memory,
             node_pool=request.node_pool,
-            storage_bucket=None,
-            bigquery_dataset=None,
-            service_account=None,
+            storage_bucket=request.bucket_name,
+            bigquery_dataset=request.dataset_id,
+            service_account=request.service_account_id,
             status=RequestStatus.PENDING.value,
         )
 
@@ -49,7 +49,11 @@ class InfrastructureRequestRepository:
     # Get All Requests
     # ---------------------------------------------------------
     def get_all_requests(self):
-        return self.db.query(InfrastructureRequestModel).all()
+        return (
+            self.db.query(InfrastructureRequestModel)
+            .order_by(InfrastructureRequestModel.created_at.desc())
+            .all()
+        )
 
     # ---------------------------------------------------------
     # Get Request By Request ID
@@ -73,9 +77,11 @@ class InfrastructureRequestRepository:
         self,
         request: InfrastructureRequestModel,
         status: RequestStatus,
+        failure_reason: str | None = None,
     ) -> InfrastructureRequestModel:
 
         request.status = status.value
+        request.failure_reason = failure_reason
 
         self._commit()
         self.db.refresh(request)
@@ -108,6 +114,7 @@ class InfrastructureRequestRepository:
         )
 
         request.terraform_output = terraform_output
+        request.failure_reason = None
 
         request.status = status.value
 

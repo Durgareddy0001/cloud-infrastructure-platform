@@ -11,6 +11,20 @@ variable "application_name" {
   }
 }
 
+variable "namespace" {
+  type = string
+}
+
+variable "namespace_required" {
+  type = bool
+}
+
+variable "existing_gke_cluster_name" {
+  description = "Existing GKE cluster used by the namespace-only demo."
+  type        = string
+  default     = "marketing3-dev-gke"
+}
+
 variable "environment" {
   type = string
 
@@ -32,10 +46,22 @@ variable "bucket_required" {
   type = bool
 }
 
+variable "bucket_name" {
+  type = string
+}
+
 variable "bigquery_required" {
   type = bool
 }
 
+variable "dataset_id" {
+  type = string
+}
+
 variable "service_account_required" {
   type = bool
+}
+
+variable "service_account_id" {
+  type = string
 }

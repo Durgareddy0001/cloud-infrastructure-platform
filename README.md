@@ -203,7 +203,7 @@ Completed:
 ✅ Helm
 ✅ Virtual Environment
 ✅ Folder Structure
-Sprint 1 (Current Sprint)
+Sprint 1 ✅ Backend Foundation
 Backend Foundation
 
 Completed:
@@ -221,63 +221,51 @@ Completed:
 ✅ SQLAlchemy Setup
 ✅ Database Model
 ✅ Table Creation
+✅ Repository Layer
+✅ Save Request into PostgreSQL
+✅ Get Request by ID
+✅ Get All Requests
+✅ Update Status
+✅ Delete Request
+✅ Exception Handling
+✅ Logging
+✅ Unit Tests
+
+Sprint 2 ✅ Frontend
+Frontend
+
+Completed:
+
+✅ Dashboard
+✅ Sidebar
+✅ Header
+✅ Infrastructure Request Form
+✅ Request History
+✅ Request Details
+✅ Status Page
+✅ FastAPI Integration
+
+Sprint 3 (Current Sprint)
+Terraform Integration
+
+Completed:
+
+✅ Generate isolated Terraform variables
+✅ Terraform init, plan, and apply execution
+✅ Per-request Terraform workspace and data isolation
+✅ Terraform output parsing
+✅ Provisioning status and output persistence
+✅ GKE Namespace
+✅ Cloud Storage Bucket
+✅ Service Account
+✅ IAM Bindings
+✅ BigQuery Dataset
+✅ Backend tests, frontend lint/build, and Terraform validation
 
 Remaining:
 
-Repository Layer
-Save Request into PostgreSQL
-Get Request by ID
-Get All Requests
-Update Status
-Delete Request
-Exception Handling
-Logging
-Unit Tests
-Sprint 2
-Frontend
-
-We'll build:
-
-Dashboard
-Sidebar
-Header
-Infrastructure Request Form
-Request History
-Request Details
-Status Page
-
-Frontend will call FastAPI.
-
-Sprint 3
-Terraform Integration
-
-Instead of hardcoded data:
-
-Request
-
-↓
-
-Generate Terraform Variables
-
-↓
-
-Terraform Init
-
-↓
-
-Terraform Plan
-
-↓
-
-Terraform Apply
-
-Resources we'll support initially:
-
-GKE Namespace
-Cloud Storage Bucket
-Service Account
-IAM Bindings
-BigQuery Dataset
+Migrate or archive the legacy default Terraform state before any default-workspace apply
+Run a controlled end-to-end provisioning request in an isolated workspace
 Sprint 4
 GitHub Automation
 

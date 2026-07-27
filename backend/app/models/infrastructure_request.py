@@ -39,6 +39,7 @@ class InfrastructureRequest(Base):
 
     # Terraform Execution Output
     terraform_output = Column(Text, nullable=True)
+    failure_reason = Column(Text, nullable=True)
 
     # Request Status
     status = Column(String(30), nullable=False, default="PENDING")

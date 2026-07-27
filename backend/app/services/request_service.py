@@ -1,3 +1,4 @@
+import logging
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -15,6 +16,9 @@ from app.schemas.response import (
     InfrastructureResponse,
 )
 from app.services.terraform_service import TerraformService
+
+
+logger = logging.getLogger(__name__)
 
 
 class InfrastructureRequestService:
@@ -37,9 +41,14 @@ class InfrastructureRequestService:
             request=request,
             request_id=request_id,
         )
+        logger.info(
+            "Infrastructure request %s saved; starting Terraform provisioning",
+            request_id,
+        )
 
         terraform_result = self.terraform_service.provision(
-            request
+            request,
+            request_id,
         )
 
         if terraform_result.success:
@@ -50,12 +59,23 @@ class InfrastructureRequestService:
                 terraform_output=terraform_result.stdout,
                 status=RequestStatus.COMPLETED,
             )
+            logger.info("Infrastructure request %s provisioned successfully", request_id)
 
         else:
 
             self.repository.update_status(
                 saved_request,
                 RequestStatus.FAILED,
+                failure_reason=(
+                    terraform_result.stderr.strip()
+                    or f"Terraform {terraform_result.stage} failed."
+                )[-2000:],
+            )
+            logger.error(
+                "Infrastructure request %s failed during Terraform %s (exit code %s)",
+                request_id,
+                terraform_result.stage,
+                terraform_result.returncode,
             )
 
             raise HTTPException(
