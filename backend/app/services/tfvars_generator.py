@@ -14,16 +14,11 @@ class TfvarsGenerator:
     PROJECT_ID = "jira-terraform-gcp-kdr"
     DEFAULT_ROLE = "roles/storage.objectViewer"
 
-    def generate(
+    def variables_for(
         self,
         request: InfrastructureRequest,
-    ) -> Path:
-        """Create an isolated JSON variable file for one Terraform run.
-
-        JSON avoids unsafe string interpolation into HCL and prevents a request
-        from overwriting the checked-in development variables.
-        """
-        variables = {
+    ) -> dict[str, str | bool]:
+        return {
             "project_id": self.PROJECT_ID,
             "application_name": request.application_name,
             "namespace": request.namespace or "",
@@ -38,11 +33,21 @@ class TfvarsGenerator:
             "service_account_required": request.service_account_required,
             "service_account_id": request.service_account_id or "",
         }
+
+    def render(self, request: InfrastructureRequest) -> str:
+        """Render deterministic JSON suitable for review in a pull request."""
+        return json.dumps(self.variables_for(request), indent=2, sort_keys=True) + "\n"
+
+    def generate(
+        self,
+        request: InfrastructureRequest,
+    ) -> Path:
+        """Create an isolated JSON variable file for one Terraform run."""
         with NamedTemporaryFile(
             mode="w",
             suffix=".tfvars.json",
             encoding="utf-8",
             delete=False,
         ) as variable_file:
-            json.dump(variables, variable_file)
+            variable_file.write(self.render(request))
             return Path(variable_file.name)

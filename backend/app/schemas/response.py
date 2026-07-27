@@ -9,6 +9,7 @@ class InfrastructureResponse(BaseModel):
     application_name: str
     status: str
     message: str
+    pull_request_url: Optional[str] = None
 
 class InfrastructureRequestResponse(BaseModel):
     request_id: str
@@ -23,6 +24,10 @@ class InfrastructureRequestResponse(BaseModel):
     bigquery_dataset: Optional[str] = None
     service_account: Optional[str] = None
     failure_reason: Optional[str] = None
+    github_branch: Optional[str] = None
+    github_artifact_path: Optional[str] = None
+    pull_request_number: Optional[int] = None
+    pull_request_url: Optional[str] = None
     status: str
     created_at: datetime
 

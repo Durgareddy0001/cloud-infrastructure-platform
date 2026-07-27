@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
-type RequestStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "CANCELLED";
+type RequestStatus = "PENDING" | "PENDING_REVIEW" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "CANCELLED";
 type View = "dashboard" | "new-request" | "history";
 
 type InfrastructureRequest = {
@@ -18,6 +18,9 @@ type InfrastructureRequest = {
   bigquery_dataset?: string | null;
   service_account?: string | null;
   failure_reason?: string | null;
+  github_branch?: string | null;
+  pull_request_number?: number | null;
+  pull_request_url?: string | null;
   status: RequestStatus;
   created_at: string;
 };
@@ -43,7 +46,7 @@ type ApiErrorPayload = {
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api/v1";
-const statuses: RequestStatus[] = ["PENDING", "IN_PROGRESS", "COMPLETED", "FAILED", "CANCELLED"];
+const statuses: RequestStatus[] = ["PENDING", "PENDING_REVIEW", "IN_PROGRESS", "COMPLETED", "FAILED", "CANCELLED"];
 const pageSizes = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const projectNames = ["parade", "marketing", "mrm", "cp", "crm"];
 const initialForm: RequestForm = {
@@ -324,12 +327,13 @@ export default function Home() {
           <div className="history-heading"><div><h2>Request history</h2><p className="subtle">Newest requests appear first.</p></div><label className="page-size">Rows per page<select value={pageSize} onChange={(event) => changePageSize(Number(event.target.value))}>{pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}</select></label></div>
           <div className="history-filters"><input aria-label="Search request history" value={searchFilter} onChange={(event) => updateHistoryFilters("search", event.target.value)} placeholder="Search project or namespace" /><select aria-label="Filter by status" value={statusFilter} onChange={(event) => updateHistoryFilters("status", event.target.value)}><option value="ALL">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}</select><select aria-label="Filter by environment" value={environmentFilter} onChange={(event) => updateHistoryFilters("environment", event.target.value)}><option value="ALL">All environments</option><option value="dev">Dev</option><option value="test">Test</option><option value="staging">Staging</option><option value="prod">Prod</option></select></div>
           {loading ? <p className="subtle">Loading requests...</p> : requests.length === 0 ? <p className="subtle">No requests yet. Create your first request above.</p> : filteredRequests.length === 0 ? <p className="subtle">No requests match the selected filters.</p> : (
-            <div className="table-wrap"><table><thead><tr><th>Project</th><th>Environment</th><th>Resources</th><th>Requested time</th><th>Reason</th><th>Tokens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            <div className="table-wrap"><table><thead><tr><th>Project</th><th>Environment</th><th>Resources</th><th>Requested time</th><th>GitHub</th><th>Reason</th><th>Tokens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
               {visibleRequests.map((request) => <tr key={request.request_id}>
                 <td><strong>{request.application_name}</strong><small>{request.namespace}</small></td>
                 <td>{request.environment}<small>{request.region}</small></td>
                 <td>{request.cpu} CPU · {request.memory}<small>{request.node_pool}</small></td>
                 <td><small>{formatRequestedTime(request.created_at)}</small></td>
+                <td>{request.pull_request_url ? <a href={request.pull_request_url} target="_blank" rel="noreferrer">PR #{request.pull_request_number}</a> : "—"}{request.github_branch && <small>{request.github_branch}</small>}</td>
                 <td className="failure-reason" title={request.failure_reason ?? ""}>{request.failure_reason ?? "—"}</td>
                 <td><strong>{formatTokenCount(estimateTokenUsage(request))}</strong><small>estimated</small></td>
                 <td><span className={`status ${request.status.toLowerCase()}`}>{request.status.replace("_", " ")}</span></td>

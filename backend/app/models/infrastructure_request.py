@@ -41,6 +41,12 @@ class InfrastructureRequest(Base):
     terraform_output = Column(Text, nullable=True)
     failure_reason = Column(Text, nullable=True)
 
+    # GitHub Automation
+    github_branch = Column(String(255), nullable=True)
+    github_artifact_path = Column(String(500), nullable=True)
+    pull_request_number = Column(Integer, nullable=True)
+    pull_request_url = Column(String(500), nullable=True)
+
     # Request Status
     status = Column(String(30), nullable=False, default="PENDING")
 

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 
 class RequestStatus(str, Enum):
     PENDING = "PENDING"
+    PENDING_REVIEW = "PENDING_REVIEW"
     IN_PROGRESS = "IN_PROGRESS"
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"

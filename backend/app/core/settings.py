@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     github_token: str = ""
     github_owner: str = ""
     github_repository: str = ""
+    github_base_branch: str = "main"
+    github_api_url: str = "https://api.github.com"
 
     # ==========================
     # Jira Configuration

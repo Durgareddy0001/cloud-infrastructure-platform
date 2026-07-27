@@ -15,7 +15,10 @@ from app.schemas.response import (
     InfrastructureRequestResponse,
     InfrastructureResponse,
 )
-from app.services.terraform_service import TerraformService
+from app.services.github_automation import (
+    GitHubAutomationError,
+    GitHubAutomationService,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +28,7 @@ class InfrastructureRequestService:
 
     def __init__(self, db: Session):
         self.repository = InfrastructureRequestRepository(db)
-        self.terraform_service = TerraformService()
+        self.github_automation = GitHubAutomationService()
 
     # ---------------------------------------------------------
     # Create Request
@@ -42,52 +45,47 @@ class InfrastructureRequestService:
             request_id=request_id,
         )
         logger.info(
-            "Infrastructure request %s saved; starting Terraform provisioning",
+            "Infrastructure request %s saved; starting GitHub automation",
             request_id,
         )
 
-        terraform_result = self.terraform_service.provision(
-            request,
-            request_id,
-        )
-
-        if terraform_result.success:
-
-            self.repository.update_provisioning_result(
-                request=saved_request,
-                outputs=terraform_result.outputs or {},
-                terraform_output=terraform_result.stdout,
-                status=RequestStatus.COMPLETED,
+        try:
+            github_result = self.github_automation.create_pull_request(
+                request,
+                request_id,
             )
-            logger.info("Infrastructure request %s provisioned successfully", request_id)
-
-        else:
-
+        except GitHubAutomationError as error:
             self.repository.update_status(
                 saved_request,
                 RequestStatus.FAILED,
-                failure_reason=(
-                    terraform_result.stderr.strip()
-                    or f"Terraform {terraform_result.stage} failed."
-                )[-2000:],
+                failure_reason=str(error)[-2000:],
             )
             logger.error(
-                "Infrastructure request %s failed during Terraform %s (exit code %s)",
+                "Infrastructure request %s failed during GitHub automation: %s",
                 request_id,
-                terraform_result.stage,
-                terraform_result.returncode,
+                error,
             )
-
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Terraform {terraform_result.stage} failed.",
-            )
+                detail="GitHub automation failed.",
+            ) from error
+
+        self.repository.update_github_automation_result(
+            saved_request,
+            github_result,
+        )
+        logger.info(
+            "Infrastructure request %s is awaiting review in pull request %s",
+            request_id,
+            github_result.pull_request_url,
+        )
 
         return InfrastructureResponse(
             request_id=saved_request.request_id,
             application_name=saved_request.application_name,
-            status=RequestStatus.COMPLETED.value,
-            message="Infrastructure provisioned successfully.",
+            status=RequestStatus.PENDING_REVIEW.value,
+            message="Infrastructure pull request created successfully.",
+            pull_request_url=github_result.pull_request_url,
         )
 
     # ---------------------------------------------------------

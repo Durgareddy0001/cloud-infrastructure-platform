@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 # Pydantic schema
 from app.schemas.request import InfrastructureRequest, RequestStatus
+from app.services.github_automation import GitHubAutomationResult
 
 # SQLAlchemy model
 from app.models.infrastructure_request import (
@@ -122,6 +123,21 @@ class InfrastructureRequestRepository:
 
         self.db.refresh(request)
 
+        return request
+
+    def update_github_automation_result(
+        self,
+        request: InfrastructureRequestModel,
+        result: GitHubAutomationResult,
+    ) -> InfrastructureRequestModel:
+        request.github_branch = result.branch
+        request.github_artifact_path = result.artifact_path
+        request.pull_request_number = result.pull_request_number
+        request.pull_request_url = result.pull_request_url
+        request.failure_reason = None
+        request.status = RequestStatus.PENDING_REVIEW.value
+        self._commit()
+        self.db.refresh(request)
         return request
 
     # ---------------------------------------------------------

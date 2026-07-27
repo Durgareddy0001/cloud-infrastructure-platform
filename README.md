@@ -266,32 +266,28 @@ Remaining:
 
 Migrate or archive the legacy default Terraform state before any default-workspace apply
 Run a controlled end-to-end provisioning request in an isolated workspace
-Sprint 4
+Sprint 4 (Current Sprint)
 GitHub Automation
 
-Workflow:
+Completed:
 
-Request
+✅ Generate reviewable Terraform variable artifacts
+✅ Create request-specific branches
+✅ Commit artifacts through the GitHub API
+✅ Create pull requests against the configured base branch
+✅ Persist branch, artifact, and pull-request metadata
+✅ Display pull-request links and review status in the dashboard
+✅ Stop direct Terraform apply during request creation
+✅ Unit tests for GitHub success, configuration, and failure paths
 
-↓
+Configuration:
 
-Generate Terraform Files
+Set `GITHUB_TOKEN`, `GITHUB_OWNER`, and `GITHUB_REPOSITORY` in the backend
+environment. `GITHUB_BASE_BRANCH` defaults to `main`.
 
-↓
+Remaining:
 
-Create Branch
-
-↓
-
-Commit
-
-↓
-
-Create Pull Request
-
-↓
-
-Dashboard Updated
+Run the database migration and a controlled live pull-request test
 Sprint 5
 Jira Integration
 

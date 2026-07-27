@@ -16,7 +16,10 @@ from app.core.database import Base
 from app.models.infrastructure_request import InfrastructureRequest as InfrastructureRequestModel
 from app.schemas.request import InfrastructureRequest, RequestStatus
 from app.services.request_service import InfrastructureRequestService
-from app.services.terraform_result import TerraformResult
+from app.services.github_automation import (
+    GitHubAutomationError,
+    GitHubAutomationResult,
+)
 
 
 class InfrastructureRequestServiceTests(unittest.TestCase):
@@ -34,14 +37,12 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
             node_pool="default-pool",
         )
         self.service = InfrastructureRequestService(self.session)
-        self.service.terraform_service.provision = Mock(
-            return_value=TerraformResult(
-                success=True,
-                stage="apply",
-                stdout="Terraform apply complete.",
-                stderr="",
-                returncode=0,
-                outputs={"cluster_name": "payments-dev-gke"},
+        self.service.github_automation.create_pull_request = Mock(
+            return_value=GitHubAutomationResult(
+                branch="infrastructure/request-test",
+                artifact_path="terraform/requests/test.tfvars.json",
+                pull_request_number=42,
+                pull_request_url="https://github.com/example/platform/pull/42",
             )
         )
 
@@ -54,7 +55,8 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
         fetched = self.service.get_request(created.request_id)
 
         self.assertEqual(fetched.application_name, "payments")
-        self.assertEqual(fetched.status, RequestStatus.COMPLETED.value)
+        self.assertEqual(fetched.status, RequestStatus.PENDING_REVIEW.value)
+        self.assertEqual(fetched.pull_request_number, 42)
 
     def test_list_and_update_status(self):
         created = self.service.create_request(self.request)
@@ -93,6 +95,18 @@ class InfrastructureRequestServiceTests(unittest.TestCase):
                 memory="4Gi",
                 node_pool="existing-cluster",
             )
+
+    def test_github_failure_is_persisted(self):
+        self.service.github_automation.create_pull_request.side_effect = (
+            GitHubAutomationError("GitHub API unavailable")
+        )
+
+        with self.assertRaisesRegex(Exception, "GitHub automation failed"):
+            self.service.create_request(self.request)
+
+        saved = self.session.query(InfrastructureRequestModel).one()
+        self.assertEqual(saved.status, RequestStatus.FAILED.value)
+        self.assertEqual(saved.failure_reason, "GitHub API unavailable")
 
 
 if __name__ == "__main__":
