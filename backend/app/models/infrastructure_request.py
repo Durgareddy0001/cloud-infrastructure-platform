@@ -47,6 +47,10 @@ class InfrastructureRequest(Base):
     pull_request_number = Column(Integer, nullable=True)
     pull_request_url = Column(String(500), nullable=True)
 
+    # Jira Integration
+    jira_issue_key = Column(String(50), nullable=True, index=True)
+    jira_issue_url = Column(String(500), nullable=True)
+
     # Request Status
     status = Column(String(30), nullable=False, default="PENDING")
 

@@ -11,6 +11,13 @@ class InfrastructureResponse(BaseModel):
     message: str
     pull_request_url: Optional[str] = None
 
+class JiraIssueResponse(BaseModel):
+    issue_key: str
+    issue_url: str
+    summary: str
+    description: str
+    suggested_fields: dict[str, str | bool]
+
 class InfrastructureRequestResponse(BaseModel):
     request_id: str
     application_name: str
@@ -28,6 +35,8 @@ class InfrastructureRequestResponse(BaseModel):
     github_artifact_path: Optional[str] = None
     pull_request_number: Optional[int] = None
     pull_request_url: Optional[str] = None
+    jira_issue_key: Optional[str] = None
+    jira_issue_url: Optional[str] = None
     status: str
     created_at: datetime
 

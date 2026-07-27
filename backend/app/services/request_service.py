@@ -19,6 +19,7 @@ from app.services.github_automation import (
     GitHubAutomationError,
     GitHubAutomationService,
 )
+from app.services.jira_service import JiraError, JiraService
 
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ class InfrastructureRequestService:
     def __init__(self, db: Session):
         self.repository = InfrastructureRequestRepository(db)
         self.github_automation = GitHubAutomationService()
+        self.jira = JiraService()
 
     # ---------------------------------------------------------
     # Create Request
@@ -48,6 +50,22 @@ class InfrastructureRequestService:
             "Infrastructure request %s saved; starting GitHub automation",
             request_id,
         )
+
+        jira_issue = None
+        if request.jira_issue_key:
+            try:
+                jira_issue = self.jira.get_issue(request.jira_issue_key)
+                self.repository.update_jira_link(saved_request, jira_issue["issue_url"])
+            except JiraError as error:
+                self.repository.update_status(
+                    saved_request,
+                    RequestStatus.FAILED,
+                    failure_reason=str(error)[-2000:],
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Jira ticket lookup failed.",
+                ) from error
 
         try:
             github_result = self.github_automation.create_pull_request(
@@ -74,6 +92,22 @@ class InfrastructureRequestService:
             saved_request,
             github_result,
         )
+        if request.jira_issue_key:
+            try:
+                self.jira.add_comment(
+                    request.jira_issue_key,
+                    (
+                        f"Infrastructure request {request_id} created. "
+                        f"Review pull request: {github_result.pull_request_url}. "
+                        f"Platform status: {RequestStatus.PENDING_REVIEW.value}."
+                    ),
+                )
+            except JiraError as error:
+                logger.warning(
+                    "Request %s succeeded but Jira comment synchronization failed: %s",
+                    request_id,
+                    error,
+                )
         logger.info(
             "Infrastructure request %s is awaiting review in pull request %s",
             request_id,
@@ -133,10 +167,19 @@ class InfrastructureRequestService:
                 detail="Infrastructure request not found.",
             )
 
-        return self.repository.update_status(
+        updated = self.repository.update_status(
             request,
             request_status,
         )
+        if request.jira_issue_key:
+            try:
+                self.jira.add_comment(
+                    request.jira_issue_key,
+                    f"Infrastructure request {request_id} status changed to {request_status.value}.",
+                )
+            except JiraError as error:
+                logger.warning("Jira status synchronization failed: %s", error)
+        return updated
 
     # ---------------------------------------------------------
     # Delete Request

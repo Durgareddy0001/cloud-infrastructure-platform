@@ -13,6 +13,11 @@ class RequestStatus(str, Enum):
 
 
 class InfrastructureRequest(BaseModel):
+    jira_issue_key: str | None = Field(
+        default=None,
+        max_length=50,
+        pattern=r"^[A-Z][A-Z0-9]+-\d+$",
+    )
 
     application_name: str = Field(
         min_length=1,

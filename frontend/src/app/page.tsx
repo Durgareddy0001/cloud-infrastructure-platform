@@ -21,11 +21,14 @@ type InfrastructureRequest = {
   github_branch?: string | null;
   pull_request_number?: number | null;
   pull_request_url?: string | null;
+  jira_issue_key?: string | null;
+  jira_issue_url?: string | null;
   status: RequestStatus;
   created_at: string;
 };
 
 type RequestForm = {
+  jira_issue_key: string;
   application_name: string;
   environment: string;
   region: string;
@@ -41,6 +44,12 @@ type RequestForm = {
   service_account_id: string;
 };
 
+type JiraIssue = {
+  issue_key: string;
+  summary: string;
+  suggested_fields: Partial<RequestForm>;
+};
+
 type ApiErrorPayload = {
   detail?: string | Array<{ msg?: string }>;
 };
@@ -50,6 +59,7 @@ const statuses: RequestStatus[] = ["PENDING", "PENDING_REVIEW", "IN_PROGRESS", "
 const pageSizes = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const projectNames = ["parade", "marketing", "mrm", "cp", "crm"];
 const initialForm: RequestForm = {
+  jira_issue_key: "",
   application_name: "", environment: "dev", region: "asia-south1", namespace: "",
   cpu: "1", memory: "2Gi", node_pool: "existing-cluster",
   bucket_required: false, bigquery_required: false, service_account_required: false,
@@ -112,6 +122,7 @@ export default function Home() {
   const [form, setForm] = useState<RequestForm>(initialForm);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [jiraLoading, setJiraLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [activeView, setActiveView] = useState<View>("dashboard");
@@ -173,6 +184,31 @@ export default function Home() {
 
   function updateForm(field: keyof RequestForm, value: string | boolean) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function loadJiraIssue() {
+    const issueKey = form.jira_issue_key.trim().toUpperCase();
+    if (!issueKey) return;
+    setJiraLoading(true); setError(""); setMessage("");
+    try {
+      const response = await fetch(`${API_URL}/jira/issues/${encodeURIComponent(issueKey)}`);
+      if (!response.ok) throw new Error(await getResponseError(response, "Unable to load Jira ticket."));
+      const issue: JiraIssue = await response.json();
+      setForm((current) => ({
+        ...current,
+        ...issue.suggested_fields,
+        jira_issue_key: issue.issue_key,
+      }));
+      if (typeof issue.suggested_fields.application_name === "string") {
+        setProjectChoice("custom");
+        setCustomProjectName(issue.suggested_fields.application_name);
+      }
+      setMessage(`Loaded ${issue.issue_key}: ${issue.summary}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load Jira ticket.");
+    } finally {
+      setJiraLoading(false);
+    }
   }
 
   async function createRequest(event: FormEvent<HTMLFormElement>) {
@@ -305,6 +341,8 @@ export default function Home() {
         {activeView === "new-request" && <section className="card">
           <h2>Create infrastructure request</h2><p className="subtle">Create an isolated namespace in marketing3-dev-gke and optional GCP resources.</p>
           <form onSubmit={createRequest} className="request-form">
+            <label>Jira ticket <em>(optional)</em><input value={form.jira_issue_key} onChange={(event) => updateForm("jira_issue_key", event.target.value.toUpperCase())} placeholder="PLAT-123" pattern="[A-Z][A-Z0-9]+-[0-9]+" /><small>Enter a ticket key, then fetch its infrastructure fields.</small></label>
+            <button type="button" className="secondary" disabled={jiraLoading || !form.jira_issue_key.trim()} onClick={() => void loadJiraIssue()}>{jiraLoading ? "Fetching Jira..." : "Fetch Jira ticket"}</button>
             <label>Project name<select required value={projectChoice} onChange={(event) => selectProject(event.target.value)}><option value="" disabled>Select a project</option>{projectNames.map((project) => <option key={project} value={project}>{project}</option>)}<option value="custom">Add a new project name</option></select></label>
             {projectChoice === "custom" && <label>New project name<input required value={customProjectName} onChange={(event) => updateCustomProjectName(event.target.value)} placeholder="payments" pattern="[a-z][a-z0-9-]*" title="Use lowercase letters, numbers, and hyphens; begin with a letter." /></label>}
             <label>Environment<select value={form.environment} onChange={(event) => updateForm("environment", event.target.value)}><option>dev</option><option>test</option><option>staging</option><option>prod</option></select></label>
@@ -327,12 +365,13 @@ export default function Home() {
           <div className="history-heading"><div><h2>Request history</h2><p className="subtle">Newest requests appear first.</p></div><label className="page-size">Rows per page<select value={pageSize} onChange={(event) => changePageSize(Number(event.target.value))}>{pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}</select></label></div>
           <div className="history-filters"><input aria-label="Search request history" value={searchFilter} onChange={(event) => updateHistoryFilters("search", event.target.value)} placeholder="Search project or namespace" /><select aria-label="Filter by status" value={statusFilter} onChange={(event) => updateHistoryFilters("status", event.target.value)}><option value="ALL">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}</select><select aria-label="Filter by environment" value={environmentFilter} onChange={(event) => updateHistoryFilters("environment", event.target.value)}><option value="ALL">All environments</option><option value="dev">Dev</option><option value="test">Test</option><option value="staging">Staging</option><option value="prod">Prod</option></select></div>
           {loading ? <p className="subtle">Loading requests...</p> : requests.length === 0 ? <p className="subtle">No requests yet. Create your first request above.</p> : filteredRequests.length === 0 ? <p className="subtle">No requests match the selected filters.</p> : (
-            <div className="table-wrap"><table><thead><tr><th>Project</th><th>Environment</th><th>Resources</th><th>Requested time</th><th>GitHub</th><th>Reason</th><th>Tokens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            <div className="table-wrap"><table><thead><tr><th>Project</th><th>Environment</th><th>Resources</th><th>Requested time</th><th>Jira</th><th>GitHub</th><th>Reason</th><th>Tokens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
               {visibleRequests.map((request) => <tr key={request.request_id}>
                 <td><strong>{request.application_name}</strong><small>{request.namespace}</small></td>
                 <td>{request.environment}<small>{request.region}</small></td>
                 <td>{request.cpu} CPU · {request.memory}<small>{request.node_pool}</small></td>
                 <td><small>{formatRequestedTime(request.created_at)}</small></td>
+                <td>{request.jira_issue_url ? <a href={request.jira_issue_url} target="_blank" rel="noreferrer">{request.jira_issue_key}</a> : "—"}</td>
                 <td>{request.pull_request_url ? <a href={request.pull_request_url} target="_blank" rel="noreferrer">PR #{request.pull_request_number}</a> : "—"}{request.github_branch && <small>{request.github_branch}</small>}</td>
                 <td className="failure-reason" title={request.failure_reason ?? ""}>{request.failure_reason ?? "—"}</td>
                 <td><strong>{formatTokenCount(estimateTokenUsage(request))}</strong><small>estimated</small></td>

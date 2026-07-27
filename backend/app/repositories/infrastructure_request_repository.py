@@ -37,6 +37,7 @@ class InfrastructureRequestRepository:
             storage_bucket=request.bucket_name,
             bigquery_dataset=request.dataset_id,
             service_account=request.service_account_id,
+            jira_issue_key=request.jira_issue_key,
             status=RequestStatus.PENDING.value,
         )
 
@@ -87,6 +88,16 @@ class InfrastructureRequestRepository:
         self._commit()
         self.db.refresh(request)
 
+        return request
+
+    def update_jira_link(
+        self,
+        request: InfrastructureRequestModel,
+        issue_url: str,
+    ) -> InfrastructureRequestModel:
+        request.jira_issue_url = issue_url
+        self._commit()
+        self.db.refresh(request)
         return request
 
     # ---------------------------------------------------------

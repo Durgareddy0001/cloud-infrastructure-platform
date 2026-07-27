@@ -266,7 +266,7 @@ Remaining:
 
 Migrate or archive the legacy default Terraform state before any default-workspace apply
 Run a controlled end-to-end provisioning request in an isolated workspace
-Sprint 4 (Current Sprint)
+Sprint 4 ✅ GitHub Automation
 GitHub Automation
 
 Completed:
@@ -285,35 +285,28 @@ Configuration:
 Set `GITHUB_TOKEN`, `GITHUB_OWNER`, and `GITHUB_REPOSITORY` in the backend
 environment. `GITHUB_BASE_BRANCH` defaults to `main`.
 
-Remaining:
+Live GitHub pull-request creation verified.
 
-Run the database migration and a controlled live pull-request test
-Sprint 5
+Sprint 5 (Current Sprint)
 Jira Integration
 
-Workflow:
+Completed:
 
-Developer raises Jira Ticket
+✅ Jira ticket lookup API
+✅ Parse infrastructure fields from Jira descriptions
+✅ Populate the portal request form from a Jira ticket
+✅ Link Jira keys and URLs to infrastructure requests
+✅ Comment on Jira with the generated GitHub pull request
+✅ Comment on Jira when platform status changes
+✅ Display linked Jira tickets in request history
 
-↓
+Configuration:
 
-Portal fetches details
+Set `JIRA_BASE_URL`, `JIRA_EMAIL`, and `JIRA_API_TOKEN` in the backend environment.
 
-↓
+Remaining:
 
-Populate Request Form
-
-↓
-
-Developer submits
-
-↓
-
-Jira comments updated
-
-↓
-
-Status synchronized
+Run the Jira database migration and a controlled live ticket synchronization test
 Sprint 6
 GitHub Actions
 
